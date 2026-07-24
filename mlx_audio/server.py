@@ -313,6 +313,16 @@ class STTExecutionAdapter(BaseModelExecutionAdapter):
                 exclude={"model"}, exclude_none=True
             )
             signature = inspect.signature(stt_model.generate)
+            # Some models name the biasing/context parameter differently from
+            # the endpoint's `context` form field (e.g. Qwen3-ASR uses
+            # `system_prompt`); without mapping, the filter below silently
+            # drops the caller's context and biasing never reaches the model.
+            if (
+                "context" in gen_kwargs
+                and "context" not in signature.parameters
+                and "system_prompt" in signature.parameters
+            ):
+                gen_kwargs["system_prompt"] = gen_kwargs.pop("context")
             gen_kwargs = {
                 key: value
                 for key, value in gen_kwargs.items()
