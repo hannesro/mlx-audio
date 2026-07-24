@@ -1045,6 +1045,7 @@ async def stt_transcriptions(
     frame_threshold: int = Form(25),
     stream: bool = Form(False),
     context: Optional[str] = Form(None),
+    prompt: Optional[str] = Form(None),
     prefill_step_size: int = Form(2048),
     text: Optional[str] = Form(None),
     response_format: str = Form("ndjson"),
@@ -1068,6 +1069,12 @@ async def stt_transcriptions(
 
     See https://platform.openai.com/docs/api-reference/audio/createTranscription
     """
+    # OpenAI Audio API compatibility: the official transcriptions endpoint
+    # names the biasing/hint field `prompt`. Accept it as an alias for
+    # mlx-audio's `context` so OpenAI-style clients (SDKs, dictation apps)
+    # get biasing without code changes. An explicit `context` wins.
+    if context is None and prompt is not None:
+        context = prompt
     payload = TranscriptionRequest(
         model=model,
         language=language,
