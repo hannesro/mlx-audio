@@ -346,6 +346,19 @@ class STTExecutionAdapter(BaseModelExecutionAdapter):
                 param.kind == inspect.Parameter.VAR_KEYWORD
                 for param in signature.parameters.values()
             )
+            # Fork-local: Qwen3-ASR names its biasing parameter `system_prompt`,
+            # not `context` or `prompt`, so the filter below would drop the
+            # caller's hint and biasing never reaches the model. Map the
+            # endpoint's `context` (or OpenAI-style `prompt`) onto it.
+            if (
+                "system_prompt" in signature.parameters
+                and "system_prompt" not in gen_kwargs
+                and "context" not in signature.parameters
+                and "prompt" not in signature.parameters
+            ):
+                hint = gen_kwargs.get("context") or gen_kwargs.get("prompt")
+                if hint:
+                    gen_kwargs["system_prompt"] = hint
             gen_kwargs = {
                 key: value
                 for key, value in gen_kwargs.items()
